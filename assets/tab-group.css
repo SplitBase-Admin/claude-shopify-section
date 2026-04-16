@@ -1,0 +1,336 @@
+/* ==========================================================================
+   Tab Group Block — tab-group.css
+   ========================================================================== */
+
+/* ── Custom properties (overridden per-instance via inline <style>) ──────── */
+tab-group {
+  --tg-pt: 36px;
+  --tg-pb: 36px;
+  --tg-btn-radius: 4px;
+  --tg-nav-bg: transparent;
+  --tg-active-bg: currentColor;
+  --tg-active-col: #ffffff;
+  --tg-gap: 0.5rem;
+  --tg-panel-pt: 0px;
+  --tg-panel-pb: 0px;
+}
+
+/* ── Block wrapper ──────────────────────────────────────────────────────── */
+tab-group {
+  display: block;
+  padding-top: var(--tg-pt);
+  padding-bottom: var(--tg-pb);
+}
+
+/* ── Navigation bar ────────────────────────────────────────────────────── */
+.tab-group__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tg-gap);
+  background: var(--tg-nav-bg);
+  /* Alignment variants are set via modifier class on <tab-group> */
+}
+
+.tab-group--align-start   .tab-group__nav { justify-content: flex-start; }
+.tab-group--align-center  .tab-group__nav { justify-content: center; }
+.tab-group--align-end     .tab-group__nav { justify-content: flex-end; }
+.tab-group--align-stretch .tab-group__nav {
+  flex-wrap: nowrap;
+  justify-content: stretch;
+}
+.tab-group--align-stretch .tab-group__btn {
+  flex: 1 1 0;
+  justify-content: center;
+}
+
+/* ── Tab button ─────────────────────────────────────────────────────────── */
+.tab-group__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.625rem 1.25rem;
+  border: 1px solid currentColor;
+  border-radius: var(--tg-btn-radius);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9375em;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease,
+    border-color 0.18s ease,
+    opacity 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tab-group__btn:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.tab-group__btn:hover:not([aria-selected="true"]) {
+  opacity: 0.7;
+}
+
+/* Active state */
+.tab-group__btn[aria-selected="true"],
+.tab-group__btn.is-active {
+  background-color: var(--tg-active-bg);
+  border-color: var(--tg-active-bg);
+  color: var(--tg-active-col);
+}
+
+/* ── Button icon ────────────────────────────────────────────────────────── */
+.tab-group__btn-icon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.tab-group__btn-icon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* ── Panels container ───────────────────────────────────────────────────── */
+.tab-group__panels {
+  position: relative;
+}
+
+/* ── Individual panel ───────────────────────────────────────────────────── */
+.tab-group__panel {
+  display: block;
+  animation: tg-fadein 0.22s ease;
+}
+
+.tab-group__panel[hidden] {
+  display: none;
+}
+
+.tab-group__panel-inner {
+  padding-top: var(--panel-pt, 0px);
+  padding-bottom: var(--panel-pb, 0px);
+}
+
+@keyframes tg-fadein {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ==========================================================================
+   Content types
+   ========================================================================== */
+
+/* ── Rich text ──────────────────────────────────────────────────────────── */
+.tab-group__rich-text {
+  /* inherits .rte theme styles */
+}
+
+/* ── Image ──────────────────────────────────────────────────────────────── */
+.tab-group__image {
+  display: flex;
+  flex-direction: column;
+}
+
+.tab-group__image--align-left   { align-items: flex-start; }
+.tab-group__image--align-center { align-items: center; }
+.tab-group__image--align-right  { align-items: flex-end; }
+
+.tab-group__img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.tab-group__img--placeholder {
+  width: 100%;
+  max-width: 480px;
+  opacity: 0.4;
+}
+
+.tab-group__image-caption {
+  margin-top: 0.5rem;
+  font-size: 0.875em;
+  opacity: 0.65;
+  text-align: center;
+}
+
+/* ── Text with image ────────────────────────────────────────────────────── */
+.tab-group__twi {
+  display: grid;
+  grid-template-columns: var(--twi-media-width, 50%) 1fr;
+  gap: 2rem;
+  align-items: center;
+}
+
+/* Image on the right: swap column order */
+.tab-group__twi--image-right {
+  grid-template-columns: 1fr var(--twi-media-width, 50%);
+}
+
+.tab-group__twi--image-right .tab-group__twi-media  { order: 2; }
+.tab-group__twi--image-right .tab-group__twi-content { order: 1; }
+
+.tab-group__twi-media {
+  overflow: hidden;
+}
+
+.tab-group__twi-media img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.tab-group__twi-heading {
+  margin: 0 0 0.875rem;
+  font-size: 1.25em;
+}
+
+.tab-group__twi-btn {
+  display: inline-block;
+  margin-top: 1rem;
+  padding: 0.625rem 1.25rem;
+  border: 1px solid currentColor;
+  border-radius: var(--tg-btn-radius);
+  color: inherit;
+  text-decoration: none;
+  font-size: 0.9375em;
+  transition: opacity 0.18s ease;
+}
+
+.tab-group__twi-btn:hover {
+  opacity: 0.7;
+}
+
+@media screen and (max-width: 749px) {
+  .tab-group__twi,
+  .tab-group__twi--image-right {
+    grid-template-columns: 1fr;
+  }
+
+  .tab-group__twi--image-right .tab-group__twi-media,
+  .tab-group__twi--image-right .tab-group__twi-content {
+    order: unset;
+  }
+}
+
+/* ── Featured product ───────────────────────────────────────────────────── */
+.tab-group__fp {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  align-items: start;
+}
+
+.tab-group__fp-media img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 4px;
+}
+
+.tab-group__fp-vendor {
+  margin: 0 0 0.375rem;
+  font-size: 0.8125em;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.55;
+}
+
+.tab-group__fp-title {
+  margin: 0 0 0.625rem;
+  font-size: 1.25em;
+}
+
+.tab-group__fp-title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.tab-group__fp-title a:hover {
+  text-decoration: underline;
+}
+
+.tab-group__fp-price {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  font-size: 1.0625em;
+}
+
+.tab-group__fp-price-compare {
+  opacity: 0.45;
+  font-size: 0.9em;
+}
+
+.tab-group__fp-desc {
+  margin-bottom: 1rem;
+  font-size: 0.9375em;
+  line-height: 1.6;
+}
+
+.tab-group__fp-form {
+  margin-top: 1rem;
+}
+
+.tab-group__atc-btn {
+  display: block;
+  width: 100%;
+  padding: 0.75rem 1.5rem;
+  background: var(--tg-active-bg, currentColor);
+  color: var(--tg-active-col, #ffffff);
+  border: none;
+  border-radius: var(--tg-btn-radius);
+  cursor: pointer;
+  font: inherit;
+  font-size: 1em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  transition: opacity 0.18s ease;
+}
+
+.tab-group__atc-btn:hover:not(:disabled) {
+  opacity: 0.8;
+}
+
+.tab-group__atc-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.tab-group__fp-empty {
+  padding: 2rem;
+  border: 1px dashed currentColor;
+  border-radius: 4px;
+  text-align: center;
+  opacity: 0.5;
+}
+
+@media screen and (max-width: 749px) {
+  .tab-group__fp {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── Spacer ─────────────────────────────────────────────────────────────── */
+.tab-group__spacer {
+  display: flex;
+  align-items: center;
+}
+
+.tab-group__divider {
+  width: 100%;
+  margin: 0;
+  border: none;
+  border-top: 1px solid currentColor;
+  opacity: 0.18;
+}
