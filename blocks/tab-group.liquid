@@ -1,0 +1,552 @@
+{%- comment -%}
+  Tab Group Block
+  - Renders a navigation bar of tab buttons with panel content
+  - Content types per tab: rich-text, image, text-with-image, featured-product, spacer
+  - Icon per button with prefix/suffix position
+  - Active tab syncs to URL query param for direct deep-linking
+{%- endcomment -%}
+
+{%- unless tab_group_assets_loaded -%}
+  {%- assign tab_group_assets_loaded = true -%}
+  <link rel="stylesheet" href="{{ 'tab-group.css' | asset_url }}" media="all">
+  <script src="{{ 'tab-group.js' | asset_url }}" defer="defer"></script>
+{%- endunless -%}
+
+{%- liquid
+  assign url_param   = block.settings.url_param   | default: 'tab'
+  assign tab_align   = block.settings.tab_alignment | default: 'start'
+  assign pt          = block.settings.padding_top    | default: 36
+  assign pb          = block.settings.padding_bottom | default: 36
+  assign btn_radius  = block.settings.border_radius  | default: 4
+  assign active_bg   = block.settings.active_tab_bg
+  assign active_col  = block.settings.active_tab_color
+  assign nav_bg      = block.settings.nav_bg_color
+-%}
+
+<style>
+  #tab-group-{{ block.id }} {
+    --tg-pt: {{ pt }}px;
+    --tg-pb: {{ pb }}px;
+    --tg-btn-radius: {{ btn_radius }}px;
+    {%- if active_bg and active_bg != 'rgba(0,0,0,0)' -%}
+    --tg-active-bg:  {{ active_bg }};
+    {%- endif -%}
+    {%- if active_col and active_col != 'rgba(0,0,0,0)' -%}
+    --tg-active-col: {{ active_col }};
+    {%- endif -%}
+    {%- if nav_bg and nav_bg != 'rgba(0,0,0,0)' -%}
+    --tg-nav-bg: {{ nav_bg }};
+    {%- endif -%}
+  }
+</style>
+
+<tab-group
+  id="tab-group-{{ block.id }}"
+  class="tab-group tab-group--align-{{ tab_align }}"
+  data-url-param="{{ url_param }}"
+  {{ block.shopify_attributes }}
+>
+
+  {%- comment -%}──── Tab navigation bar ────{%- endcomment -%}
+  <div class="tab-group__nav" role="tablist" aria-label="{{ block.settings.aria_label | default: 'Tabs' }}">
+    {%- for tab_block in block.blocks -%}
+      {%- if tab_block.type == 'tab' -%}
+        {%- assign tab_slug = tab_block.settings.tab_slug | default: forloop.index0 | downcase -%}
+        <button
+          class="tab-group__btn"
+          role="tab"
+          id="tab-btn-{{ tab_block.id }}"
+          aria-controls="tab-panel-{{ tab_block.id }}"
+          aria-selected="false"
+          data-tab="{{ tab_slug }}"
+          type="button"
+        >
+          {%- if tab_block.settings.icon != blank and tab_block.settings.icon_position == 'prefix' -%}
+            <span class="tab-group__btn-icon tab-group__btn-icon--prefix" aria-hidden="true">
+              {{- tab_block.settings.icon | image_url: width: 24 | image_tag: loading: 'lazy', width: 24, height: 24, alt: '' -}}
+            </span>
+          {%- endif -%}
+
+          <span class="tab-group__btn-label">{{- tab_block.settings.label | default: 'Tab' -}}</span>
+
+          {%- if tab_block.settings.icon != blank and tab_block.settings.icon_position == 'suffix' -%}
+            <span class="tab-group__btn-icon tab-group__btn-icon--suffix" aria-hidden="true">
+              {{- tab_block.settings.icon | image_url: width: 24 | image_tag: loading: 'lazy', width: 24, height: 24, alt: '' -}}
+            </span>
+          {%- endif -%}
+        </button>
+      {%- endif -%}
+    {%- endfor -%}
+  </div>
+
+  {%- comment -%}──── Tab content panels ────{%- endcomment -%}
+  <div class="tab-group__panels">
+    {%- for tab_block in block.blocks -%}
+      {%- if tab_block.type == 'tab' -%}
+        {%- assign tab_slug     = tab_block.settings.tab_slug | default: forloop.index0 | downcase -%}
+        {%- assign panel_pt     = tab_block.settings.panel_padding_top    | default: 0 -%}
+        {%- assign panel_pb     = tab_block.settings.panel_padding_bottom | default: 0 -%}
+        {%- assign content_type = tab_block.settings.content_type | default: 'rich-text' -%}
+
+        <div
+          class="tab-group__panel"
+          id="tab-panel-{{ tab_block.id }}"
+          role="tabpanel"
+          aria-labelledby="tab-btn-{{ tab_block.id }}"
+          data-tab="{{ tab_slug }}"
+          style="--panel-pt: {{ panel_pt }}px; --panel-pb: {{ panel_pb }}px;"
+          hidden
+        >
+          <div class="tab-group__panel-inner">
+
+            {%- case content_type -%}
+
+              {%- when 'rich-text' -%}
+                {%- if tab_block.settings.rich_text != blank -%}
+                  <div class="tab-group__rich-text rte">
+                    {{- tab_block.settings.rich_text -}}
+                  </div>
+                {%- endif -%}
+
+              {%- when 'image' -%}
+                <div class="tab-group__image tab-group__image--align-{{ tab_block.settings.image_alignment | default: 'center' }}">
+                  {%- if tab_block.settings.image != blank -%}
+                    {{- tab_block.settings.image
+                      | image_url: width: 1600
+                      | image_tag:
+                          loading: 'lazy',
+                          class: 'tab-group__img',
+                          alt: tab_block.settings.image.alt | default: tab_block.settings.label | escape
+                    -}}
+                  {%- else -%}
+                    {{ 'image' | placeholder_svg_tag: 'tab-group__img tab-group__img--placeholder' }}
+                  {%- endif -%}
+                  {%- if tab_block.settings.image_caption != blank -%}
+                    <p class="tab-group__image-caption">{{ tab_block.settings.image_caption }}</p>
+                  {%- endif -%}
+                </div>
+
+              {%- when 'text-with-image' -%}
+                {%- assign img_side  = tab_block.settings.twi_image_side | default: 'left' -%}
+                {%- assign img_width = tab_block.settings.twi_image_width | default: 50 -%}
+                <div
+                  class="tab-group__twi tab-group__twi--image-{{ img_side }}"
+                  style="--twi-media-width: {{ img_width }}%;"
+                >
+                  <div class="tab-group__twi-media">
+                    {%- if tab_block.settings.twi_image != blank -%}
+                      {{- tab_block.settings.twi_image
+                        | image_url: width: 1200
+                        | image_tag:
+                            loading: 'lazy',
+                            class: 'tab-group__img',
+                            alt: tab_block.settings.twi_image.alt | default: tab_block.settings.label | escape
+                      -}}
+                    {%- else -%}
+                      {{ 'image' | placeholder_svg_tag: 'tab-group__img tab-group__img--placeholder' }}
+                    {%- endif -%}
+                  </div>
+                  <div class="tab-group__twi-content rte">
+                    {%- if tab_block.settings.twi_heading != blank -%}
+                      <h3 class="tab-group__twi-heading">{{ tab_block.settings.twi_heading | escape }}</h3>
+                    {%- endif -%}
+                    {{- tab_block.settings.twi_text -}}
+                    {%- if tab_block.settings.twi_btn_label != blank and tab_block.settings.twi_btn_url != blank -%}
+                      <a class="tab-group__twi-btn" href="{{ tab_block.settings.twi_btn_url }}">
+                        {{- tab_block.settings.twi_btn_label | escape -}}
+                      </a>
+                    {%- endif -%}
+                  </div>
+                </div>
+
+              {%- when 'featured-product' -%}
+                {%- assign fp = tab_block.settings.fp_product -%}
+                {%- if fp != blank -%}
+                  <div class="tab-group__fp">
+                    <div class="tab-group__fp-media">
+                      {%- if fp.featured_image != blank -%}
+                        <a href="{{ fp.url }}">
+                          {{- fp.featured_image
+                            | image_url: width: 900
+                            | image_tag:
+                                loading: 'lazy',
+                                class: 'tab-group__img',
+                                alt: fp.featured_image.alt | default: fp.title | escape
+                          -}}
+                        </a>
+                      {%- endif -%}
+                    </div>
+                    <div class="tab-group__fp-info">
+                      {%- if tab_block.settings.fp_show_vendor and fp.vendor != blank -%}
+                        <p class="tab-group__fp-vendor">{{ fp.vendor | escape }}</p>
+                      {%- endif -%}
+                      <h3 class="tab-group__fp-title">
+                        <a href="{{ fp.url }}">{{ fp.title | escape }}</a>
+                      </h3>
+                      {%- if tab_block.settings.fp_show_price -%}
+                        <div class="tab-group__fp-price">
+                          {%- if fp.compare_at_price > fp.price -%}
+                            <s class="tab-group__fp-price-compare">{{ fp.compare_at_price | money }}</s>
+                          {%- endif -%}
+                          <span class="tab-group__fp-price-current">{{ fp.price | money }}</span>
+                        </div>
+                      {%- endif -%}
+                      {%- if tab_block.settings.fp_show_description and fp.description != blank -%}
+                        <div class="tab-group__fp-desc rte">
+                          {{ fp.description | strip_html | truncate: 220 }}
+                        </div>
+                      {%- endif -%}
+                      {%- if tab_block.settings.fp_show_atc -%}
+                        {%- form 'product', fp, id: 'tg-form-' | append: tab_block.id, class: 'tab-group__fp-form' -%}
+                          <input type="hidden" name="id" value="{{ fp.selected_or_first_available_variant.id }}">
+                          <button
+                            type="submit"
+                            class="tab-group__atc-btn"
+                            {% unless fp.available %}disabled{% endunless %}
+                          >
+                            {%- if fp.available -%}
+                              {{ 'products.product.add_to_cart' | t | default: 'Add to cart' }}
+                            {%- else -%}
+                              {{ 'products.product.sold_out' | t | default: 'Sold out' }}
+                            {%- endif -%}
+                          </button>
+                        {%- endform -%}
+                      {%- endif -%}
+                    </div>
+                  </div>
+                {%- else -%}
+                  <div class="tab-group__fp-empty">
+                    <p>{{ 'blocks.tab_group.select_product' | t | default: 'Select a product in the block settings.' }}</p>
+                  </div>
+                {%- endif -%}
+
+              {%- when 'spacer' -%}
+                <div
+                  class="tab-group__spacer"
+                  style="height: {{ tab_block.settings.spacer_height | default: 40 }}px;"
+                  aria-hidden="true"
+                >
+                  {%- if tab_block.settings.spacer_show_divider -%}
+                    <hr class="tab-group__divider">
+                  {%- endif -%}
+                </div>
+
+            {%- endcase -%}
+
+          </div>
+        </div>
+      {%- endif -%}
+    {%- endfor -%}
+  </div>
+
+</tab-group>
+
+{% schema %}
+{
+  "name": "Tab Group",
+  "blocks": [
+    {
+      "type": "tab",
+      "name": "Tab",
+      "settings": [
+        {
+          "type": "header",
+          "content": "Button"
+        },
+        {
+          "type": "text",
+          "id": "label",
+          "label": "Label",
+          "default": "Tab"
+        },
+        {
+          "type": "text",
+          "id": "tab_slug",
+          "label": "URL parameter value",
+          "info": "Identifies this tab in the URL (e.g. ?tab=about). Lowercase letters, numbers and hyphens only. Must be unique within the group.",
+          "placeholder": "e.g. about"
+        },
+        {
+          "type": "image_picker",
+          "id": "icon",
+          "label": "Icon"
+        },
+        {
+          "type": "select",
+          "id": "icon_position",
+          "label": "Icon position",
+          "options": [
+            { "value": "prefix", "label": "Prefix — before label" },
+            { "value": "suffix", "label": "Suffix — after label" }
+          ],
+          "default": "prefix"
+        },
+        {
+          "type": "header",
+          "content": "Panel padding"
+        },
+        {
+          "type": "range",
+          "id": "panel_padding_top",
+          "label": "Padding top",
+          "min": 0,
+          "max": 120,
+          "step": 4,
+          "unit": "px",
+          "default": 24
+        },
+        {
+          "type": "range",
+          "id": "panel_padding_bottom",
+          "label": "Padding bottom",
+          "min": 0,
+          "max": 120,
+          "step": 4,
+          "unit": "px",
+          "default": 24
+        },
+        {
+          "type": "header",
+          "content": "Content"
+        },
+        {
+          "type": "select",
+          "id": "content_type",
+          "label": "Content type",
+          "options": [
+            { "value": "rich-text",       "label": "Rich text" },
+            { "value": "image",           "label": "Image" },
+            { "value": "text-with-image", "label": "Text with image" },
+            { "value": "featured-product","label": "Featured product" },
+            { "value": "spacer",          "label": "Spacer" }
+          ],
+          "default": "rich-text"
+        },
+        {
+          "type": "header",
+          "content": "Rich text"
+        },
+        {
+          "type": "richtext",
+          "id": "rich_text",
+          "label": "Content",
+          "default": "<p>Add your content here.</p>"
+        },
+        {
+          "type": "header",
+          "content": "Image"
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Image"
+        },
+        {
+          "type": "text",
+          "id": "image_caption",
+          "label": "Caption"
+        },
+        {
+          "type": "select",
+          "id": "image_alignment",
+          "label": "Alignment",
+          "options": [
+            { "value": "left",   "label": "Left" },
+            { "value": "center", "label": "Center" },
+            { "value": "right",  "label": "Right" }
+          ],
+          "default": "center"
+        },
+        {
+          "type": "header",
+          "content": "Text with image"
+        },
+        {
+          "type": "image_picker",
+          "id": "twi_image",
+          "label": "Image"
+        },
+        {
+          "type": "select",
+          "id": "twi_image_side",
+          "label": "Image side",
+          "options": [
+            { "value": "left",  "label": "Left" },
+            { "value": "right", "label": "Right" }
+          ],
+          "default": "left"
+        },
+        {
+          "type": "range",
+          "id": "twi_image_width",
+          "label": "Image column width",
+          "min": 20,
+          "max": 70,
+          "step": 5,
+          "unit": "%",
+          "default": 50
+        },
+        {
+          "type": "text",
+          "id": "twi_heading",
+          "label": "Heading"
+        },
+        {
+          "type": "richtext",
+          "id": "twi_text",
+          "label": "Text",
+          "default": "<p>Add your content here.</p>"
+        },
+        {
+          "type": "text",
+          "id": "twi_btn_label",
+          "label": "Button label"
+        },
+        {
+          "type": "url",
+          "id": "twi_btn_url",
+          "label": "Button link"
+        },
+        {
+          "type": "header",
+          "content": "Featured product"
+        },
+        {
+          "type": "product",
+          "id": "fp_product",
+          "label": "Product"
+        },
+        {
+          "type": "checkbox",
+          "id": "fp_show_vendor",
+          "label": "Show vendor",
+          "default": false
+        },
+        {
+          "type": "checkbox",
+          "id": "fp_show_price",
+          "label": "Show price",
+          "default": true
+        },
+        {
+          "type": "checkbox",
+          "id": "fp_show_description",
+          "label": "Show description",
+          "default": true
+        },
+        {
+          "type": "checkbox",
+          "id": "fp_show_atc",
+          "label": "Show add to cart",
+          "default": true
+        },
+        {
+          "type": "header",
+          "content": "Spacer"
+        },
+        {
+          "type": "range",
+          "id": "spacer_height",
+          "label": "Height",
+          "min": 10,
+          "max": 300,
+          "step": 10,
+          "unit": "px",
+          "default": 60
+        },
+        {
+          "type": "checkbox",
+          "id": "spacer_show_divider",
+          "label": "Show divider line",
+          "default": false
+        }
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "type": "header",
+      "content": "Navigation"
+    },
+    {
+      "type": "text",
+      "id": "url_param",
+      "label": "URL parameter name",
+      "info": "Query param key used for deep-linking a tab (e.g. ?tab=about). Use a unique value when multiple tab groups exist on the same page.",
+      "default": "tab"
+    },
+    {
+      "type": "text",
+      "id": "aria_label",
+      "label": "Accessible label",
+      "info": "Describes the tab group for screen readers.",
+      "default": "Tabs"
+    },
+    {
+      "type": "select",
+      "id": "tab_alignment",
+      "label": "Button alignment",
+      "options": [
+        { "value": "start",   "label": "Left" },
+        { "value": "center",  "label": "Center" },
+        { "value": "end",     "label": "Right" },
+        { "value": "stretch", "label": "Full width" }
+      ],
+      "default": "start"
+    },
+    {
+      "type": "header",
+      "content": "Button style"
+    },
+    {
+      "type": "range",
+      "id": "border_radius",
+      "label": "Button border radius",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "default": 4
+    },
+    {
+      "type": "color",
+      "id": "nav_bg_color",
+      "label": "Nav background"
+    },
+    {
+      "type": "color",
+      "id": "active_tab_bg",
+      "label": "Active button background"
+    },
+    {
+      "type": "color",
+      "id": "active_tab_color",
+      "label": "Active button text / icon color"
+    },
+    {
+      "type": "header",
+      "content": "Block spacing"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Padding top",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 36
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Padding bottom",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 36
+    }
+  ]
+}
+{% endschema %}
